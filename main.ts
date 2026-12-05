@@ -100,9 +100,19 @@ const ENTRY =
 // kit's sealed gate (UTF-8 text, 1-140 characters, not only white
 // space) plus the brief's one-line form, so a future rewrite cannot
 // silently push the entry over the cap or onto a second line.
+// Revision (round 2, R3 L1): the first version only rejected \n and
+// \r. The gate now also rejects the Unicode line separators U+2028
+// and U+2029 (a "line" that breaks there is not one line) and any
+// non-ASCII character: the sealed scorer counts characters while the
+// tie-break counts bytes, and keeping the entry pure ASCII makes the
+// two counts identical, so the entry can never lose a byte tie-break
+// it thought it had won on characters.
 function gate(entry: string): void {
-  if (entry.includes("\n") || entry.includes("\r")) {
+  if (/[\n\r\u2028\u2029]/.test(entry)) {
     throw new Error("gate fail: entry must be a single line");
+  }
+  if (/[^\x00-\x7F]/.test(entry)) {
+    throw new Error("gate fail: entry must be pure ASCII");
   }
   if (entry.trim().length === 0) {
     throw new Error("gate fail: entry is blank");
